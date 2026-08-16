@@ -4,6 +4,20 @@ Aplicación Django para la gestión de EOATs (herramientas de fin de brazo robó
 
 Este proyecto es la mitad "EOATs" de un sistema más grande, separada en su propia app Django independiente. La mitad de órdenes de moldeo vive en [gestion-moldeo](https://github.com/juliocsegura/gestion-moldeo).
 
+## Capturas
+
+| Búsqueda de EOATs | Bitácora de mantenimiento |
+|---|---|
+| ![Búsqueda de EOATs](docs/screenshots/lista-eoats.png) | ![Bitácora de mantenimiento](docs/screenshots/bitacora.png) |
+
+| Refacciones | Movimientos |
+|---|---|
+| ![Refacciones](docs/screenshots/refacciones.png) | ![Movimientos](docs/screenshots/movimientos.png) |
+
+| Plan de carga | Login |
+|---|---|
+| ![Plan de carga](docs/screenshots/plan.png) | ![Login](docs/screenshots/login.png) |
+
 ## Funcionalidad
 
 - Búsqueda y ficha de cada EOAT (status, locación, fotos).
