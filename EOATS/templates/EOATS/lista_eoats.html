@@ -1,0 +1,220 @@
+{% extends 'EOATS/base.html' %}
+
+{% block title %}Búsqueda de EOATs{% endblock %}
+
+{% block content %}
+<h2 class="text-3xl font-bold text-gray-800 mb-6">Búsqueda de EOAT</h2>
+
+<div class="bg-white p-6 rounded-lg shadow-md mb-6">
+ <form action="{% url 'lista_eoats' %}" method="GET">
+     <div class="flex space-x-4">
+         <input type="text" name="q" value="{{ query }}" placeholder="Buscar por Número de EOAT o Ubicación..." class="flex-1 p-3 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+         <button class="px-6 py-3 bg-blue-600 text-white font-medium rounded-md hover:bg-blue-700 shadow-md">Buscar</button>
+         <a href="{% url 'lista_eoats' %}" class="px-6 py-3 bg-gray-500 text-white text-center font-medium rounded-md hover:bg-gray-600 shadow-md whitespace-nowrap">Clear</a>
+        </div>
+  </form> 
+</div>
+
+<div class="bg-white rounded-lg shadow-md overflow-hidden">
+    <table class="min-w-full divide-y divide-gray-200">
+        <thead class="bg-gray-50">
+            <tr>
+                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Número EOAT</th>
+                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Ubicación</th>
+                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Estado</th>
+                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Acciones</th>
+            </tr>
+        </thead>
+           <tbody class="bg-white divide-y divide-gray-200">
+                {% if lista_de_eoats %}
+                    {% for eoat in lista_de_eoats %}
+                    <tr>
+                        <td class="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">{{ eoat.numero_eoat }}</td>
+                        <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-700">{{ eoat.locacion }}</td>
+                        <td class="px-6 py-4 whitespace-nowrap">
+                            <span class="px-3 py-1 inline-flex text-xs leading-5 font-semibold rounded-full {{ eoat.get_status_css_class }}">
+                            {{ eoat.get_status_display }}
+                            </span>
+                        </td>
+                        <td class="px-6 py-4 whitespace-nowrap text-sm font-medium">
+                            <!-- Atributos 'data' llenados con variables de Django -->
+                            <a href="#" class="text-blue-600 hover:text-blue-900 open-eoat-modal" 
+                               data-id="{{ eoat.numero_eoat }}"
+                               data-nombre="{{ eoat.nombre }}"
+                               data-tipo="{{ eoat.tipo }}"
+                               data-ubicacion="{{ eoat.locacion }}"
+                               data-estado="{{ eoat.get_status_display }}"
+                               data-ultimo-mto="{{ eoat.ultimo_mantenimiento|date:'Y-m-d' }}"
+                               data-proximo-mto="{{ eoat.proximo_mantenimiento|date:'Y-m-d' }}"
+                               data-fotos-url="{% url 'api_get_eoat_fotos' eoat.pk %}">
+                            Detalles</a>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                {% else %}
+                    <tr>
+                        <td colspan="6" class="px-6 py-4 text-center text-gray-500">
+                            No se encontraron resultados para "<strong class="font-medium">{{ query }}</strong>".
+                        </td>
+                    </tr>
+                {% endif %}
+         </tbody>
+    </table>
+</div>
+
+    <!-- ===== INICIO DE LA VENTANA MODAL (POP-UP) ===== -->
+    <!-- Fondo oscuro (overlay) -->
+    <div id="eoat-modal-overlay" class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center hidden z-[9999] p-4">
+        
+        <!-- Contenedor del Modal -->
+        <div id="eoat-modal-content" class="bg-white rounded-lg shadow-xl p-6 w-full max-w-3xl z-50 overflow-y-auto max-h-[90vh]">
+            
+            <!-- Cabecera del Modal -->
+            <div class="flex justify-between items-center border-b border-gray-200 pb-3 mb-4">
+                <h3 id="modal-eoat-id" class="text-2xl font-bold text-gray-800">Detalles de EOAT</h3>
+                <!-- Botón de cerrar (X) -->
+                <button id="modal-close-btn" class="text-gray-500 hover:text-gray-800 text-3xl">&times;</button>
+            </div>
+
+            <!-- Cuerpo del Modal (contenido dinámico) -->
+            <div class="space-y-4">
+                <div id="modal-eoat-galeria" class="grid grid-cols-3 gap-2 mb-4 bg-gray-100 rounded shadow-inner p-2 min-h-[200px]">
+                </div>
+                <div class="grid grid-cols-3 gap-4">
+                    <strong class="text-gray-600 col-span-1">Nombre:</strong>
+                    <span id="modal-eoat-nombre" class="text-gray-800 col-span-2">...</span>
+                </div>
+                <div class="grid grid-cols-3 gap-4">
+                    <strong class="text-gray-600 col-span-1">Tipo:</strong>
+                    <span id="modal-eoat-tipo" class="text-gray-800 col-span-2">...</span>
+                </div>
+                <div class="grid grid-cols-3 gap-4">
+                    <strong class="text-gray-600 col-span-1">Ubicación:</strong>
+                    <span id="modal-eoat-ubicacion" class="text-gray-800 col-span-2">...</span>
+                </div>
+                <div class="grid grid-cols-3 gap-4">
+                    <strong class="text-gray-600 col-span-1">Estado:</strong>
+                    <span id="modal-eoat-estado" class="text-gray-800 col-span-2">...</span>
+                </div>
+                
+                <hr class="my-4">
+                
+                <div class="grid grid-cols-3 gap-4">
+                    <strong class="text-gray-600 col-span-1">Último Mto:</strong>
+                    <span id="modal-eoat-ultimo-mto" class="text-gray-800 col-span-2">...</span>
+                </div>
+                <div class="grid grid-cols-3 gap-4">
+                    <strong class="text-gray-600 col-span-1">Próximo Mto:</strong>
+                    <span id="modal-eoat-proximo-mto" class="text-gray-800 col-span-2">...</span>
+                </div>
+            </div>
+
+            <!-- Pie del Modal -->
+            <div class="mt-6 text-right">
+                <button id="modal-close-footer-btn" class="px-5 py-2 bg-gray-600 text-white font-medium rounded-md hover:bg-gray-700 shadow-md">
+                    Cerrar
+                </button>
+            </div>
+        </div>
+    </div>
+    <!-- ===== FIN DE LA VENTANA MODAL ===== -->
+
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    document.addEventListener('DOMContentLoaded', () => {
+        // --- Elementos del DOM ---
+        const modalOverlay = document.getElementById('eoat-modal-overlay');
+        const closeBtn = document.getElementById('modal-close-btn');
+        const closeFooterBtn = document.getElementById('modal-close-footer-btn');
+        const openModalLinks = document.querySelectorAll('.open-eoat-modal');
+
+        // --- Campos de texto del modal ---
+        const modalEoatId = document.getElementById('modal-eoat-id');
+        const modalEoatNombre = document.getElementById('modal-eoat-nombre');
+        const modalEoatTipo = document.getElementById('modal-eoat-tipo');
+        const modalEoatUbicacion = document.getElementById('modal-eoat-ubicacion');
+        const modalEoatEstado = document.getElementById('modal-eoat-estado');
+        const modalEoatUltimoMto = document.getElementById('modal-eoat-ultimo-mto');
+        const modalEoatProximoMto = document.getElementById('modal-eoat-proximo-mto');
+        
+        // El contenedor de la galería
+        const galeriaContainer = document.getElementById('modal-eoat-galeria');
+        // NOTA: 'modal-eoat-imagen' ya no se usa ni se define aquí.
+
+        // --- Funciones ---
+        function openModal() {
+            modalOverlay.classList.remove('hidden');
+        }
+
+        function closeModal() {
+            modalOverlay.classList.add('hidden');
+        }
+
+        // --- Event Listeners para Abrir ---
+        openModalLinks.forEach(link => {
+            link.addEventListener('click', (e) => {
+                e.preventDefault();
+
+                // 1. Obtener datos estáticos y la URL de la API
+                const id = link.dataset.id;
+                const fotosUrl = link.dataset.fotosUrl; // ¡Capturamos la URL de la API!
+
+                // 2. Poblar el modal con los datos estáticos
+                modalEoatId.textContent = `Detalles de ${id}`;
+                modalEoatNombre.textContent = link.dataset.nombre;
+                modalEoatTipo.textContent = link.dataset.tipo;
+                modalEoatUbicacion.textContent = link.dataset.ubicacion;
+                modalEoatEstado.textContent = link.dataset.estado;
+                modalEoatUltimoMto.textContent = link.dataset.ultimoMto;
+                modalEoatProximoMto.textContent = link.dataset.proximoMto;
+                
+                // 3. Preparar la galería y mostrar 'Cargando...'
+                galeriaContainer.innerHTML = '<span class="text-gray-500 col-span-3 text-center p-4">Cargando fotos...</span>';
+                
+                // 4. Llamada a la API de fotos
+                fetch(fotosUrl)
+                    .then(response => response.json())
+                    .then(data => {
+                        // Limpiamos el mensaje de 'Cargando...'
+                        galeriaContainer.innerHTML = '';
+
+                        // 5. Construir la galería
+                        if (data.status === 'ok' && data.fotos.length > 0) {
+                            
+                            data.fotos.forEach(url => {
+                                const img = document.createElement('img');
+                                img.src = url;
+                                img.alt = "Foto de EOAT";
+                                // Asegúrate de que esta clase coincida con tu diseño
+                                img.className = "w-full h-80 object-cover rounded-md shadow"; 
+                                galeriaContainer.appendChild(img);
+                            });
+                        } else {
+                            // Mostrar mensaje si la lista de fotos está vacía
+                            galeriaContainer.innerHTML = '<span class="text-gray-500 col-span-3 text-center p-4">No hay fotos registradas.</span>';
+                        }
+                    })
+                    .catch(error => {
+                        console.error('Error al cargar fotos de la API:', error);
+                        galeriaContainer.innerHTML = '<span class="text-red-500 col-span-3 text-center p-4">Error al cargar fotos.</span>';
+                    });
+                
+                // 6. Abrir el modal
+                openModal();
+            });
+        });
+
+        // --- Event Listeners para Cerrar (sin cambios) ---
+        closeBtn.addEventListener('click', closeModal);
+        closeFooterBtn.addEventListener('click', closeModal);
+        modalOverlay.addEventListener('click', (e) => {
+            if (e.target === modalOverlay) {
+                closeModal();
+            }
+        });
+    });
+</script>
+{% endblock %}
