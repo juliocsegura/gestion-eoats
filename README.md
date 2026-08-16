@@ -25,6 +25,7 @@ pip install -r requirements.txt
 
 python manage.py migrate
 python manage.py createsuperuser
+python manage.py seed_demo_data   # opcional: carga EOATs, refacciones, bitácora y plan de ejemplo (ficticios)
 python manage.py runserver
 ```
 
@@ -32,5 +33,6 @@ Luego entra a `http://localhost:8000/` — te pedirá login (usa el superusuario
 
 ## Notas
 
+- `python manage.py seed_demo_data` es idempotente (usa `get_or_create`), así que puedes correrlo varias veces sin duplicar datos. Todos los valores son inventados (números de EOAT, refacciones y ubicaciones ficticios).
 - Este repo no incluye base de datos ni fotos reales: la `db.sqlite3` y los archivos de `media/` del proyecto original correspondían a datos operativos reales de una planta y se excluyeron a propósito al separar el proyecto para portafolio.
 - `SECRET_KEY`, `DEBUG` y `ALLOWED_HOSTS` se leen de variables de entorno (`DJANGO_SECRET_KEY`, `DJANGO_DEBUG`, `DJANGO_ALLOWED_HOSTS`) con valores por defecto pensados solo para desarrollo local. Para producción, define esas variables y desactiva `DEBUG`.
